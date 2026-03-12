@@ -1,0 +1,4 @@
+.env
+.ipynb_checkpoints
+.venv
+EV_data.csv

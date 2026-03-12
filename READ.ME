@@ -1,0 +1,140 @@
+# EV Charging Network: End-to-End Data Pipeline
+### API → PostgreSQL → Databricks → dbt
+
+This project implements a complete data engineering pipeline that extracts
+Electric Vehicle (EV) charging station data from a RapidAPI source, processes
+it through a local PostgreSQL staging environment, and migrates it to
+Databricks for advanced analytics and modeling using dbt.
+
+---
+
+## Architecture
+```
+RapidAPI (Source)
+    → Python Extraction (CSV)
+        → PostgreSQL (Staging + Cleaning)
+            → Databricks Delta Table (Cloud)
+                → dbt Models (Analytics)
+```
+
+| Layer | Tool | Purpose |
+|---|---|---|
+| Extraction | Python + RapidAPI | Fetch raw JSON data |
+| Staging (L1) | PostgreSQL | Schema enforcement + cleaning |
+| Migration | Python + psycopg2 | Batch transfer to cloud |
+| Transformation (L2) | dbt + Databricks | Staging models |
+| Analytics (L3) | dbt + Databricks | Aggregated data marts |
+
+---
+
+## Tech Stack
+
+- **Languages:** Python (Pandas, Psycopg2), SQL
+- **Databases:** PostgreSQL (local), Databricks Delta Lake (cloud)
+- **Tools:** dbt-databricks, RapidAPI, python-dotenv
+- **Format:** Delta Tables (ACID compliant)
+
+---
+
+## Project Structure
+```
+EV_CHARGE_FINDER/
+├── .env                      # Credentials (never commit)
+├── .gitignore
+├── EV_data.csv               # Raw extracted data
+├── Extraction/               # API extraction notebook
+├── Migration/                # Postgres to Databricks notebook
+├── dbt/
+│   └── Trans_Analytics/
+│       ├── dbt_project.yml
+│       ├── models/
+│       │   ├── staging/
+│       │   │   └── stg_ev_stations.sql
+│       │   ├── marts/
+│       │   │   ├── mart_stations_by_states.sql
+│       │   │   ├── mart_network_summary.sql
+│       │   │   ├── mart_yearly_growth.sql
+│       │   │   ├── mart_facility_analysis.sql
+│       │   │   └── mart_connector_analysis.sql
+│       │   └── schema.yml
+│       └── README.md
+└── Transformation.sql        # PostgreSQL transformation script
+```
+
+---
+
+## Data Insights Produced
+
+The dbt layer generates the following analytical models:
+
+| Model | Description |
+|---|---|
+| `stg_ev_stations` | Cleaned base layer with derived fields |
+| `mart_yearly_growth` | Cumulative growth of stations and chargers by year |
+| `mart_connector_analysis` | Market share of J1772, Tesla, CCS connectors |
+| `mart_stations_by_states` | EV infrastructure density and status by US state |
+| `mart_network_summary` | Performance and charger counts by network provider |
+| `mart_facility_analysis` | Station breakdown by facility type |
+
+---
+
+## Installation and Setup
+
+### 1. Clone the repository
+```bash
+git clone https://github.com/Abulkhayr18/EV_CHARGE_FINDER.git
+cd EV_CHARGE_FINDER
+```
+
+### 2. Create virtual environment and install dependencies
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
+pip install psycopg2-binary pandas python-dotenv databricks-sql-connector dbt-databricks
+```
+
+
+### 3. Run the pipeline in order
+
+**Step 1 — Extract data from API:**
+```bash
+# Run Extraction/API_Extract notebook
+```
+
+**Step 2 — Load and transform in PostgreSQL:**
+```bash
+# Run Transformation.sql in pgAdmin
+```
+
+**Step 3 — Migrate to Databricks:**
+```bash
+# Run Migration/migration.ipynb notebook
+```
+
+**Step 4 — Run dbt transformations:**
+```bash
+cd dbt/Trans_Analytics
+dbt run
+dbt test
+dbt docs generate && dbt docs serve
+```
+
+---
+
+## Key Engineering Decisions
+
+- **Batch insert with row-level fallback:** The migration script inserts data
+  in batches of 500 rows. If a batch fails, it retries row by row, skipping
+  and logging bad records without stopping the pipeline.
+
+- **All-TEXT staging in PostgreSQL:** Data is initially loaded as TEXT to
+  avoid type casting errors, then cast to correct types after loading.
+
+- **Delta Lake format:** Databricks tables use Delta format for ACID
+  transactions, time travel, and optimized query performance.
+
+- **dbt layered architecture:** Staging models handle cleaning; mart models
+  handle aggregation — following the medallion architecture pattern.
+
+
+

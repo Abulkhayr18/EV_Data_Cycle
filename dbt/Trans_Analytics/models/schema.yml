@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: stg_Ev_stations
+    description: "Cleaned and enriched EV stations staging table"
+    columns:
+      - name: station_name
+        description: "Name of the EV charging station"
+        tests:
+          - not_null
+      - name: state
+        description: "US state code"
+        tests:
+          - not_null
+      - name: status_label
+        description: "Human readable station status"
+        tests:
+          - not_null
+      - name: access_code
+        description: "Public or private access"
+        tests:
+          - not_null
+      - name: total_chargers
+        description: "Total number of chargers at station"
+        tests:
+          - not_null
+
+  - name: mart_stations_by_states
+    description: "Aggregated station and charger counts by US state"
+    columns:
+      - name: state
+        tests:
+          - not_null
+          - unique
+      - name: total_stations
+        tests:
+          - not_null
+
+  - name: mart_network_summary
+    description: "Summary of EV networks and their charger types"
+    columns:
+      - name: ev_network
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_yearly_growth
+    description: "Year over year growth of EV stations"
+    columns:
+      - name: open_year
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_facility_analysis
+    description: "Station breakdown by facility type"
+    columns:
+      - name: facility_type
+        tests:
+          - not_null
+
+  - name: mart_connector_analysis
+    description: "Connector type distribution across all stations"
